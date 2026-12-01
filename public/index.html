@@ -631,6 +631,9 @@ body{font-size:16px}
           <label for="franja" data-for="domicilio tienda">Franja horaria
             <select id="franja"><option>Mañana</option><option>Tarde</option><option>Noche (hasta las 8:00 p. m., lunes a sábado)</option></select>
           </label>
+          <label for="canal" class="full">¿Cómo nos conociste?
+            <select id="canal"><option value="">Elige una opción</option><option>TikTok</option><option>Instagram</option><option>Grupo de Facebook</option><option>Anuncio en Facebook</option><option>Google (búsqueda o Maps)</option><option>Volante</option><option>Me lo recomendó alguien</option><option>Pasé por la tienda</option><option>Otro</option></select>
+          </label>
           <label for="notas" class="full">Notas <span class="sub">Opcional</span><textarea id="notas" placeholder="Ej.: llamar al llegar a portería"></textarea></label>
         </div>
         <p class="hint" id="tiendaInfo" style="margin-top:12px"></p>
@@ -919,6 +922,12 @@ const ORIGEN = (() => {
     const src = q.get("utm_source"), camp = q.get("utm_campaign");
     if (src) { const o = src + (camp ? " / " + camp : ""); try { sessionStorage.setItem("bl_origen", o); } catch {} return o; }
     try { const s = sessionStorage.getItem("bl_origen"); if (s) return s; } catch {}
+    // Navegador interno de una app (enlaces abiertos desde TikTok, Instagram o Facebook sin etiqueta)
+    const ua = navigator.userAgent || "";
+    const app = /musical_ly|BytedanceWebview|TikTok|trill_/i.test(ua) ? "tiktok (app)"
+      : /Instagram/i.test(ua) ? "instagram (app)"
+      : /FBAN|FBAV|FB_IAB|FBIOS/i.test(ua) ? "facebook (app)" : "";
+    if (app) { try { sessionStorage.setItem("bl_origen", app); } catch {} return app; }
     if (document.referrer) { try { return new URL(document.referrer).hostname.replace(/^www\./, ""); } catch {} }
   } catch {}
   return "directo";
@@ -1329,9 +1338,22 @@ function showAI(r){
   render();
 }
 
+/* Reduce fotos pesadas del comprobante para que el servidor no las rechace */
+async function achicar(f){
+  try {
+    if (!f.type.startsWith("image/") || (f.size < 1.2e6)) return f;
+    const bm = await createImageBitmap(f);
+    const k = Math.min(1, 1800 / Math.max(bm.width, bm.height));
+    const cv = document.createElement("canvas"); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k);
+    cv.getContext("2d").drawImage(bm, 0, 0, cv.width, cv.height);
+    const b = await new Promise(r => cv.toBlob(r, "image/jpeg", 0.85));
+    return b && b.size < f.size ? new File([b], (f.name || "comprobante").replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" }) : f;
+  } catch { return f; }
+}
+
 /* ---------- Order ---------- */
 function contacto(){
-  const ids = ["nombre","celular","correo","cedula","ciudad","direccion","fecha","franja","notas","refPago"];
+  const ids = ["nombre","celular","correo","cedula","ciudad","direccion","fecha","franja","canal","notas","refPago"];
   const o = {}; ids.forEach(i => o[i] = ($("#"+i).value||"").trim()); return o;
 }
 function validate(){
@@ -1346,6 +1368,7 @@ function validate(){
   if (c.correo && !/^\S+@\S+\.\S+$/.test(c.correo)) e.push("Revisa el correo electrónico.");
   if (state.serv === "envio" && (!$("#depto").value || !c.ciudad || !c.direccion || !c.cedula)) e.push("Para el envío necesitamos cédula, departamento, ciudad y dirección.");
   if (state.serv === "domicilio") { const d = domicilio(); if (!d) e.push("Elige tu localidad para calcular el domicilio."); else if (d.fuera) e.push("La instalación a domicilio es solo en Bogotá: elige envío nacional o recogida en tienda."); if (!c.direccion) e.push("Escribe la dirección en Bogotá para la instalación."); }
+  if (!c.canal) e.push("Cuéntanos cómo nos conociste.");
   if (!state.file) e.push("Adjunta el pantallazo del pago.");
   if (!$("#datos").checked) e.push("Autoriza el tratamiento de tus datos personales para poder gestionar el pedido.");
   if (!$("#acepto").checked) e.push("Confirma que revisaste los datos del vehículo y que eres responsable de que sean correctos.");
@@ -1372,6 +1395,7 @@ function resumen(id, total){
   if (state.serv==="domicilio") lines.push(`Dirección: ${c.direccion} · ${(domicilio()||{}).nombre||""} (Bogotá) · domicilio ${COP(servPrice()||0)}`);
   if (state.serv!=="envio" && c.fecha) lines.push(`Fecha preferida: ${c.fecha}, ${c.franja}`);
   if (c.notas) lines.push(`Notas: ${c.notas}`);
+  if (c.canal) lines.push(`Nos conoció por: ${c.canal}`);
   lines.push(``, `PAGO: ${COP(total)} por ${pago}${c.refPago?` · Ref. ${c.refPago}`:""}`);
   lines.push(`Origen: ${ORIGEN}`);
   return lines.join("\n");
@@ -1404,29 +1428,43 @@ $("#enviar").onclick = async () => {
       }
     }
   } catch {}
+  let compOk = false;
   if (!saved && HOSTED) {
-    try {
+    const datos = { id, creado: new Date().toISOString(), estado: "pago por verificar", servicio: state.serv, total,
+      envio: state.serv === "envio" ? envio() : null, domicilio: state.serv === "domicilio" ? domicilio() : null, depto: $("#depto").value,
+      vehiculo: veh(), contacto: contacto(), aceptaTerminos: new Date().toISOString(), autorizaDatos: true, pago: state.pago, origen: ORIGEN, resumen: text };
+    const file = state.file ? await achicar(state.file) : null;
+    const post = async (conArchivo, extra) => {
       const fd = new FormData();
-      fd.append("pedido", JSON.stringify({ id, creado: new Date().toISOString(), estado: "pago por verificar", servicio: state.serv, total,
-        envio: state.serv === "envio" ? envio() : null, domicilio: state.serv === "domicilio" ? domicilio() : null, depto: $("#depto").value,
-        vehiculo: veh(), contacto: contacto(), aceptaTerminos: new Date().toISOString(), autorizaDatos: true, pago: state.pago, origen: ORIGEN, resumen: text }));
-      if (state.file) fd.append("comprobante", state.file);
+      fd.append("pedido", JSON.stringify({ ...datos, ...(extra || {}) }));
+      if (conArchivo && file) fd.append("comprobante", file);
       const r = await fetch(CONFIG.api.base + "/pedido", { method: "POST", body: fd });
-      saved = r.ok;
-    } catch {}
+      return r.ok || r.status === 409;   // 409 = ya quedó guardado en un intento anterior
+    };
+    // 1) Con comprobante, hasta 3 intentos
+    for (let i = 0; i < 3 && !saved; i++) {
+      try { saved = await post(true); compOk = saved && !!file; } catch {}
+      if (!saved) await new Promise(r => setTimeout(r, 1200 * (i + 1)));
+    }
+    // 2) Si el archivo no pasa, guardar al menos el pedido
+    if (!saved) { try { saved = await post(false, { comprobantePendiente: true }); } catch {} }
     // Aviso por correo (Netlify Forms)
     try {
       const c = contacto();
-      const body = new URLSearchParams({ "form-name": "pedido-nuevo", pedido: id, cliente: c.nombre, celular: c.celular, servicio: state.serv, total: COP(total), origen: ORIGEN, resumen: text });
+      const body = new URLSearchParams({ "form-name": "pedido-nuevo", pedido: id, cliente: c.nombre, celular: c.celular, servicio: state.serv, total: COP(total), origen: ORIGEN, resumen: text + (saved ? "" : "\n\n⚠️ NO QUEDÓ GUARDADO EN EL PANEL") });
       await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body.toString() });
     } catch {}
   }
   track("Lead", { value: total, currency: "COP", content_name: "Placa VELMPU", content_category: state.serv });
   try { if (window.gtag && CONFIG.googleAds.pedido) window.gtag("event", "conversion", { send_to: CONFIG.googleAds.pedido, value: total, currency: "COP", transaction_id: id }); } catch {}
   $("#mNum").textContent = id;
-  $("#mMsg").textContent = saved
+  const mMsg = $("#mMsg");
+  mMsg.style.color = ""; mMsg.style.fontWeight = "";
+  if (!HOSTED || (saved && (compOk || assetId))) mMsg.textContent = saved
     ? `Recibimos tu pedido y el comprobante. Para agilizar, envíanos también el resumen por WhatsApp. Te confirmamos cuando verifiquemos el pago de ${COP(total)}.`
     : `Último paso: envíanos el resumen por WhatsApp y adjunta ahí el pantallazo del pago. Te confirmamos cuando verifiquemos el pago de ${COP(total)}.`;
+  else if (saved) mMsg.textContent = `Recibimos tu pedido, pero no pudimos subir el pantallazo del pago. Envíanos el resumen por WhatsApp y adjunta ahí el comprobante de ${COP(total)}.`;
+  else { mMsg.textContent = `⚠️ Tu pedido NO quedó registrado por una falla de conexión. Para no perderlo, envíanos ya el resumen por WhatsApp con el pantallazo del pago de ${COP(total)}. No necesitas volver a pagar.`; mMsg.style.color = "#B42318"; mMsg.style.fontWeight = "600"; }
   $("#mWa").href = `https://wa.me/${CONFIG.tienda.whatsapp}?text=${encodeURIComponent(text)}`;
   $("#mCopy").onclick = async () => { try { await navigator.clipboard.writeText(text); $("#mCopyNote").textContent = "Resumen copiado."; } catch { $("#mCopyNote").textContent = "No se pudo copiar automáticamente."; } };
   $("#modal").classList.add("open");

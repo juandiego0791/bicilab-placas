@@ -996,9 +996,10 @@ function checks(v){
   const out = [];
   const missing = FIELDS.filter(f => !v[f]);
   const fueraVel = s != null && s > 40, fueraPeso = w != null && w > 60;
-  if (s == null || w == null) out.push(["pend","Vehículo eléctrico liviano: hasta 60 kg con batería y hasta 40 km/h"]);
-  else if (fueraVel || fueraPeso) out.push(["bad",`Tu vehículo supera ${fueraPeso?"60 kg":""}${fueraPeso&&fueraVel?" y ":""}${fueraVel?"40 km/h":""}: no es VELMPU. Requiere matrícula, SOAT y licencia; esta placa no aplica.`]);
-  else out.push(["ok",`Es un vehículo VELMPU (${w} kg, ${s} km/h)`]);
+  // Ley 2486: exceptuados los de hasta 60 kg (con batería) o, si pesan más, los que no superan 40 km/h
+  if (s == null || w == null) out.push(["pend","Vehículo eléctrico liviano: hasta 60 kg con batería, o más pesado pero de máximo 40 km/h"]);
+  else if (fueraVel && fueraPeso) out.push(["bad",`Tu vehículo supera 60 kg y 40 km/h: no está exceptuado por la Ley 2486. Requiere matrícula, SOAT y licencia; esta placa no aplica.`]);
+  else out.push(["ok",`Cumple la Ley 2486 (${w} kg, ${s} km/h)${fueraVel ? ": al pesar 60 kg o menos aplica aunque supere 40 km/h. Recuerda los límites de circulación: 25 km/h en ciclorruta y 40 km/h en vía" : ""}`]);
   if (s != null && s < 6) out.push(["warn","Revisa la velocidad máxima: parece muy baja"]);
   if (missing.length) out.push(["pend",`Datos que exige la ley: faltan ${missing.length} de 8`]);
   else out.push(["ok","Todos los datos que exige la ley están completos"]);

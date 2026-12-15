@@ -1,10 +1,11 @@
 // Guarda un pedido (JSON) y su comprobante de pago en Netlify Blobs.
 import { getStore } from "@netlify/blobs";
+import { avisar } from "../lib/aviso.mjs";
 
 const MAX_FILE = 10 * 1024 * 1024; // 10 MB
 const OK_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf"];
 
-export default async (req) => {
+export default async (req, context) => {
   if (req.method !== "POST") return new Response("Método no permitido", { status: 405 });
   let form;
   try { form = await req.formData(); } catch { return Response.json({ error: "Formulario inválido" }, { status: 400 }); }
@@ -18,16 +19,19 @@ export default async (req) => {
   if (await pedidos.get(id)) return Response.json({ error: "Pedido repetido" }, { status: 409 });
 
   const file = form.get("comprobante");
-  let comprobante = null;
+  let comprobante = null, fileBuf = null;
   if (file && typeof file === "object" && file.size) {
     if (file.size > MAX_FILE) return Response.json({ error: "Comprobante muy grande (máx. 10 MB)" }, { status: 413 });
     const type = OK_TYPES.includes(file.type) ? file.type : "application/octet-stream";
-    await getStore("comprobantes").set(id, await file.arrayBuffer(), { metadata: { type, name: String(file.name || "comprobante").slice(0, 80) } });
+    fileBuf = await file.arrayBuffer();
+    await getStore("comprobantes").set(id, fileBuf, { metadata: { type, name: String(file.name || "comprobante").slice(0, 80) } });
     comprobante = { type, name: file.name || "comprobante" };
   }
 
   const registro = { ...pedido, id, comprobante, recibido: new Date().toISOString(), ip: req.headers.get("x-nf-client-connection-ip") || null };
   await pedidos.setJSON(id, registro);
+  const aviso = avisar(registro, fileBuf).catch(() => {});
+  if (context?.waitUntil) context.waitUntil(aviso); else await aviso;
   return Response.json({ ok: true, id });
 };
 

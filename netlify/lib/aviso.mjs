@@ -73,11 +73,11 @@ export async function avisar(registro, fileBuf) {
   } catch {}
 
   const { alertas, avisos, preguntas } = revisar(registro, otros);
+  const v = registro.vehiculo || {}, c = registro.contacto || {};
   const nombre1 = String(c.nombre || "").trim().split(/\s+/)[0] || "";
   const tel = String(c.celular || "").replace(/\D/g, "").replace(/^(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3");
   const msj = preguntas.length ? `${c.nombre || ""} (${tel}):\n\nHola ${nombre1.charAt(0).toUpperCase() + nombre1.slice(1).toLowerCase()}, te saludamos de Bici-LAB 🚲 Recibimos tu pedido de placa ${registro.id}, ¡muchas gracias! Antes de mandarla a grabar queremos confirmar ${preguntas.length > 1 ? "unas cositas" : "algo"}:\n\n${preguntas.length > 1 ? preguntas.map((q, i) => `${i + 1}. ${q}`).join("\n\n") : preguntas[0]}\n\n¡Quedamos atentos!` : "";
-  const v = registro.vehiculo || {}, c = registro.contacto || {};
-  const estadoTxt = alertas.length ? `⚠️ ${alertas.length} por resolver` : "✅ sin problemas graves";
+  const estadoTxt = alertas.length ? `⚠️ ${alertas.length} por resolver` : preguntas.length ? "❓ hay que preguntarle al cliente" : "✅ todo bien";
   const filas = [
     ["Cliente", `${c.nombre} · ${c.celular}`], ["Clase", v.categoria], ["Marca / modelo", `${v.marca} / ${v.modelo}`],
     ["Serie", v.serie], ["Año", v.anio], ["Vel. máx.", `${v.vmax} km/h`], ["Potencia", `${v.potencia} W`], ["Peso", `${v.peso} kg`],
@@ -105,7 +105,7 @@ ${avisos.length ? "<h3>Revisar</h3>" + lista(avisos, "#7a4b00") : ""}
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       from: "Pedidos Bici-LAB <onboarding@resend.dev>", to: [to],
-      subject: `${alertas.length ? "⚠️" : "✅"} Pedido ${registro.id} · ${c.nombre || ""} · ${v.marca || ""} ${v.modelo || ""}`,
+      subject: `${alertas.length ? "⚠️" : preguntas.length ? "❓" : "✅"} Pedido ${registro.id} · ${c.nombre || ""} · ${v.marca || ""} ${v.modelo || ""}`,
       html, attachments,
     }),
   }).catch(() => {});

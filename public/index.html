@@ -1449,8 +1449,9 @@ $("#enviar").onclick = async () => {
     }
     // 2) Si el archivo no pasa, guardar al menos el pedido
     if (!saved) { try { saved = await post(false, { comprobantePendiente: true }); } catch {} }
-    // Aviso por correo (Netlify Forms)
-    try {
+    // Aviso de respaldo (Netlify Forms): solo si el pedido NO quedó guardado.
+    // Si quedó guardado, el servidor manda el aviso completo (Resend).
+    if (!saved) try {
       const c = contacto();
       const body = new URLSearchParams({ "form-name": "pedido-nuevo", pedido: id, cliente: c.nombre, celular: c.celular, servicio: state.serv, total: COP(total), origen: ORIGEN, resumen: text + (saved ? "" : "\n\n⚠️ NO QUEDÓ GUARDADO EN EL PANEL") });
       await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body.toString() });

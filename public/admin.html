@@ -70,7 +70,7 @@ function render(){
         <div>${esc(c.nombre)} · ${esc(c.celular)} ${c.correo?"· "+esc(c.correo):""}</div>
         <div class="muted">${esc(p.servicio)} · ${new Date(p.recibido||p.creado).toLocaleString("es-CO")}</div>
         <pre>${esc(p.resumen)}</pre></div>
-      <div><div class="muted">Vehículo</div><div><b>${esc(v.marca)} ${esc(v.modelo)}</b></div><div class="muted">Serie ${esc(v.serie)} · ${esc(v.anio)}<br>${esc(v.vmax)} km/h · ${esc(v.potencia)} W · ${esc(v.peso)} kg<br>Clase: ${esc(v.categoria)}</div></div>
+      <div><div class="muted">Vehículo</div><div><b>${esc(v.marca)} ${esc(v.modelo)}</b></div><div class="muted">Serie ${esc(v.serie)} · ${esc(v.anio)}<br>${esc(v.vmax)} km/h · ${esc(v.potencia)} W · ${esc(v.peso)} kg<br>Clase: <b>${esc(v.clase || "POR CONFIRMAR (" + (v.categoria||"") + ")")}</b>${v.clase ? " <span class=\"muted\">· " + esc(v.categoria||"") + (v.acelerador ? (v.acelerador==="si" ? ", con acelerador" : ", sin acelerador") : "") + "</span>" : ""}</div></div>
       <div class="row" style="flex-direction:column;align-items:stretch">
         <select data-id="${esc(p.id)}" class="est">${ESTADOS.map(e=>`<option ${e===p.estado?"selected":""}>${e}</option>`).join("")}</select>
         ${p.comprobante ? `<button class="ghost comp" data-id="${esc(p.id)}">Ver comprobante</button>` : `<span class="muted">Sin comprobante (revisar WhatsApp)</span>`}

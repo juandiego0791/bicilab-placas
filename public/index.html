@@ -538,16 +538,24 @@ body{font-size:16px}
         </div>
 
         <div class="grid" style="margin-top:20px">
-          <label for="categoria" class="full">Clase (tipo de vehículo) <span class="sub">La categoría siempre es VELMPU</span>
+          <label for="categoria" class="full">Tipo de vehículo <span class="sub">La clase de la placa (Anexo 80) la calculamos con el tipo y la velocidad</span>
             <select id="categoria">
               <option value="">Selecciona…</option>
               <option value="PATINETA ELÉCTRICA">Patineta / scooter eléctrico</option>
-              <option value="BICICLETA ELÉCTRICA">Bicicleta eléctrica (pedaleo asistido)</option>
+              <option value="BICICLETA ELÉCTRICA">Bicicleta eléctrica</option>
               <option value="MONOCICLO ELÉCTRICO">Monociclo eléctrico</option>
               <option value="TRICICLO ELÉCTRICO">Triciclo eléctrico</option>
-              <option value="VEHÍCULO DE MOVILIDAD PERSONAL">Otro vehículo de movilidad personal (hoverboard, etc.)</option>
+              <option value="VEHÍCULO DE MOVILIDAD PERSONAL">Otro (hoverboard, etc.)</option>
             </select>
             <span class="ai-tag">Sugerido por IA · verifica</span>
+          </label>
+          <label for="acelerador" class="full" id="aceleradorRow" hidden>¿Tu bicicleta tiene acelerador (puede andar sin pedalear)?
+            <select id="acelerador">
+              <option value="">Selecciona…</option>
+              <option value="no">No, el motor solo ayuda mientras pedaleo</option>
+              <option value="si">Sí, tiene acelerador de puño o gatillo</option>
+            </select>
+            <span class="sub">Si tiene acelerador o pasa de 25 km/h, la norma no la clasifica como "bicicleta eléctrica" sino como Vehículo de Movilidad Personal.</span>
           </label>
           <label for="marca">Marca <span class="ai-tag">Sugerido por IA · verifica</span><input id="marca" placeholder="Ej.: Xiaomi" autocomplete="off"></label>
           <label for="modelo">Modelo <span class="ai-tag">Sugerido por IA · verifica</span><input id="modelo" placeholder="Ej.: Scooter 4 Pro" autocomplete="off"></label>
@@ -935,7 +943,7 @@ const ORIGEN = (() => {
 const $$ = s => [...document.querySelectorAll(s)];
 const COP = n => new Intl.NumberFormat("es-CO",{style:"currency",currency:"COP",maximumFractionDigits:0}).format(n);
 const FIELDS = ["categoria","marca","modelo","serie","anio","vmax","potencia","peso"];
-const EXAMPLE = {categoria:"PATINETA ELÉCTRICA",marca:"MARCA",modelo:"MODELO X1",serie:"SN00012345",anio:"2025",vmax:"25",potencia:"350",peso:"18"};
+const EXAMPLE = {clase:"VEHÍCULO DE MOVILIDAD PERSONAL (A)",categoria:"PATINETA ELÉCTRICA",marca:"MARCA",modelo:"MODELO X1",serie:"SN00012345",anio:"2025",vmax:"25",potencia:"350",peso:"18"};
 const state = { serv:"tienda", pago:"breb", file:null, aiFiles:[] };
 
 /* ---------- Countdown ---------- */
@@ -946,10 +954,29 @@ const state = { serv:"tienda", pago:"breb", file:null, aiFiles:[] };
   if (d <= 0) $("#daysLbl").textContent = "lista para 2027";
 })();
 
+/* ---------- Clase según Anexo 80 (Res. 20263040030675 de 2026) ---------- */
+// VELMPU: Bicicleta eléctrica (solo pedaleo asistido, corte a 25 km/h), Monociclo de propulsión eléctrica (6-25 km/h),
+// Vehículo de Movilidad Personal A (6-25 km/h) y B (más de 25 hasta 40 km/h).
+function claseDe(v){
+  const s = num(v.vmax), t = v.categoria;
+  if (!t || s == null) return "";
+  if (t === "TRICICLO ELÉCTRICO") return "";
+  if (s > 40) return "";
+  if (t === "BICICLETA ELÉCTRICA") {
+    if (!v.acelerador && s <= 25) return "";
+    if (v.acelerador === "no" && s <= 25) return "BICICLETA ELÉCTRICA";
+  }
+  if (t === "MONOCICLO ELÉCTRICO" && s <= 25) return "MONOCICLO DE PROPULSIÓN ELÉCTRICA";
+  return s <= 25 ? "VEHÍCULO DE MOVILIDAD PERSONAL (A)" : "VEHÍCULO DE MOVILIDAD PERSONAL (B)";
+}
+const CLASE_LINEAS = {"VEHÍCULO DE MOVILIDAD PERSONAL (A)":["VEHÍCULO DE","MOVILIDAD","PERSONAL (A)"],"VEHÍCULO DE MOVILIDAD PERSONAL (B)":["VEHÍCULO DE","MOVILIDAD","PERSONAL (B)"],"MONOCICLO DE PROPULSIÓN ELÉCTRICA":["MONOCICLO DE","PROPULSIÓN","ELÉCTRICA"],"BICICLETA ELÉCTRICA":["BICICLETA","ELÉCTRICA"]};
+
 /* ---------- Vehicle data ---------- */
 function veh(){
   const o = {};
   FIELDS.forEach(f => o[f] = ($("#"+f).value||"").trim());
+  o.acelerador = o.categoria === "BICICLETA ELÉCTRICA" ? ($("#acelerador").value || "") : "";
+  o.clase = claseDe(o);
   return o;
 }
 function num(v){ const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; }
@@ -965,7 +992,7 @@ function plateSVG(v){
   const id = "p" + (++plateN);
   const g = k => (v[k] || EXAMPLE[k]).toString().toUpperCase();
   const box = (x,y,w,h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#d3d7da" stroke-width=".28"/>`;
-  const cells = [["MARCA",g("marca")],["MODELO",g("modelo")],["PESO",g("peso")+" Kg"],["CATEGORÍA","VELMPU"],["CLASE",g("categoria")]];
+  const cells = [["MARCA",g("marca")],["MODELO",g("modelo")],["PESO",g("peso")+" Kg"],["CATEGORÍA","VELMPU"],["CLASE",g("clase")]];
   const bx = [5.3,25.1,44.6,63.4,82.4], bw = 16.1;
   return `<svg viewBox="0 0 104 30" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Vista previa de la placa de identificación">
     <defs>
@@ -985,7 +1012,7 @@ function plateSVG(v){
       ${box(28.2,13.8,17.2,4.4)}${fitText(36.8,17,g("anio"),2.6,15,700,"middle")}
       ${fitText(52.6,17.4,"POTENCIA NOMINAL:",2.6,22.5,700)}
       ${box(76.7,13.8,14.7,4.4)}${fitText(84,17,g("potencia")+" W",2.6,13,700,"middle")}
-      ${cells.map(([l,val],i)=>`${fitText(bx[i]+bw/2,21.7,l+":",1.75,bw-2,400,"middle")}${box(bx[i],22.6,bw,5)}${fitText(bx[i]+bw/2,26,val,val.length>11?1.75:2.3,bw-1.6,700,"middle")}`).join("")}
+      ${cells.map(([l,val],i)=>{ const ls = CLASE_LINEAS[val]; const inner = ls ? ls.map((t,j)=>fitText(bx[i]+bw/2, ls.length===3 ? [24.15,25.75,27.35][j] : [24.75,26.95][j], t, ls.length===3?1.3:1.45, bw-1.0, 700, "middle")).join("") : fitText(bx[i]+bw/2,26,val,val.length>11?1.75:2.3,bw-1.6,700,"middle"); return `${fitText(bx[i]+bw/2,21.7,l+":",1.75,bw-2,400,"middle")}${box(bx[i],22.6,bw,5)}${inner}`; }).join("")}
     </g>
   </svg>`;
 }
@@ -1001,6 +1028,10 @@ function checks(v){
   else if (fueraVel && fueraPeso) out.push(["bad",`Tu vehículo supera 60 kg y 40 km/h: no entra en la categoría VELMPU. Requiere matrícula, SOAT y licencia; esta placa no aplica.`]);
   else out.push(["ok",`Es un vehículo VELMPU (${w} kg, ${s} km/h)${fueraVel ? ": al pesar 60 kg o menos aplica aunque supere 40 km/h. Recuerda los límites de circulación: 25 km/h en ciclorruta y 40 km/h en vía" : ""}`]);
   if (s != null && s < 6) out.push(["warn","Revisa la velocidad máxima: parece muy baja"]);
+  if (v.categoria === "TRICICLO ELÉCTRICO") out.push(["warn","Triciclo: la norma lo clasifica aparte. Haz el pedido y te confirmamos la clase antes de grabar"]);
+  else if (v.categoria === "BICICLETA ELÉCTRICA" && !v.acelerador && (s == null || s <= 25)) out.push(["pend","Cuéntanos si tu bicicleta tiene acelerador para saber su clase"]);
+  else if (s != null && s > 40 && !fueraPeso) out.push(["warn","Más de 40 km/h: no encaja en las clases VELMPU del Anexo 80. Haz el pedido y te confirmamos la clase antes de grabar"]);
+  else if (v.clase) out.push(["ok",`Clase según el Anexo 80: ${v.clase.charAt(0) + v.clase.slice(1).toLowerCase()}`]);
   if (missing.length) out.push(["pend",`Datos de la placa: faltan ${missing.length} de 8`]);
   else out.push(["ok","Todos los datos de la placa están completos"]);
   if (v.anio && (num(v.anio) < 2000 || num(v.anio) > 2027)) out.push(["warn","Revisa el año de fabricación"]);
@@ -1096,6 +1127,7 @@ function servPrice(){
 
 /* ---------- Render ---------- */
 function render(){
+  $("#aceleradorRow").hidden = $("#categoria").value !== "BICICLETA ELÉCTRICA";
   const v = veh();
   $("#plate").innerHTML = plateSVG(v);
   if ($("#waHelp")) $("#waHelp").href = waHelpLink();
@@ -1147,6 +1179,7 @@ FIELDS.forEach(f => {
   $("#"+f).addEventListener("input", () => { aiMark(f,false); render(); });
   $("#"+f).addEventListener("change", () => { aiMark(f,false); render(); });
 });
+$("#acelerador").addEventListener("change", () => render());
 $("#marca").addEventListener("input", e => { if (!$("#aiMarca").value) $("#aiMarca").placeholder = e.target.value || "Ej.: Xiaomi"; });
 
 /* ---------- Service options ---------- */
@@ -1267,7 +1300,8 @@ Datos que dio el cliente:
 - Modelo: ${modelo || "no indicado"}
 ${hasImg ? "\nLas imágenes adjuntas son fotos de la etiqueta de fábrica, ficha técnica o del vehículo. Lee todo lo que sea legible en ellas y dale prioridad sobre tu propio conocimiento.\n" : ""}
 La placa debe llevar: velocidad máxima de construcción (km/h, la de fábrica, no desbloqueada), número de serie, año de fabricación, marca, modelo, peso en kg incluida la batería, potencia nominal en W (no pico), clase y categoría.
-Categorías posibles: "PATINETA ELÉCTRICA", "BICICLETA ELÉCTRICA", "MONOCICLO ELÉCTRICO", "TRICICLO ELÉCTRICO", "VEHÍCULO DE MOVILIDAD PERSONAL".
+En el campo "categoria" responde el TIPO de vehículo, uno de: "PATINETA ELÉCTRICA", "BICICLETA ELÉCTRICA", "MONOCICLO ELÉCTRICO", "TRICICLO ELÉCTRICO", "VEHÍCULO DE MOVILIDAD PERSONAL" (otros, como hoverboard). La clase oficial del Anexo 80 la calcula la página.
+Si es una bicicleta, indica en "notas" si ese modelo trae acelerador (puede andar sin pedalear) o si es solo de pedaleo asistido.
 
 Reglas:
 - Nunca inventes el número de serie: solo si se lee en una imagen; si no, null.
@@ -1360,10 +1394,11 @@ function contacto(){
 function validate(){
   const {v, ck} = render();
   const c = contacto(); const e = [];
-  const lab = {categoria:"clase (tipo de vehículo)",marca:"marca",modelo:"modelo",serie:"número de serie",anio:"año",vmax:"velocidad máxima",potencia:"potencia",peso:"peso"};
+  const lab = {categoria:"tipo de vehículo",marca:"marca",modelo:"modelo",serie:"número de serie",anio:"año",vmax:"velocidad máxima",potencia:"potencia",peso:"peso"};
   const miss = FIELDS.filter(f=>!v[f]);
   if (miss.length) e.push("Faltan datos del vehículo: " + miss.map(f=>lab[f]).join(", ") + ".");
   if (ck.fuera) e.push("Revisa los datos del vehículo (mira el panel de revisión).");
+  if (v.categoria === "BICICLETA ELÉCTRICA" && !v.acelerador && !(num(v.vmax) > 25)) e.push("Cuéntanos si tu bicicleta tiene acelerador.");
   if (!c.nombre) e.push("Escribe tu nombre.");
   if (c.celular.replace(/\D/g,"").length < 10) e.push("Escribe un celular de 10 dígitos.");
   if (c.correo && !/^\S+@\S+\.\S+$/.test(c.correo)) e.push("Revisa el correo electrónico.");
@@ -1386,8 +1421,8 @@ function resumen(id, total){
     `Pedido ${id} · Placa VELMPU`,
     ``,
     `VEHÍCULO`,
-    `Categoría: ${v.categoria}`, `Marca: ${v.marca}`, `Modelo: ${v.modelo}`, `Serie: ${v.serie}`, `Año: ${v.anio}`,
-    `Vmax: ${v.vmax} km/h · Potencia: ${v.potencia} W · Peso: ${v.peso} kg `, `Categoría: VELMPU · Clase: ${v.categoria}`,
+    `Tipo: ${v.categoria}${v.acelerador ? (v.acelerador==="si" ? " (con acelerador)" : " (solo pedaleo asistido)") : ""}`, `Marca: ${v.marca}`, `Modelo: ${v.modelo}`, `Serie: ${v.serie}`, `Año: ${v.anio}`,
+    `Vmax: ${v.vmax} km/h · Potencia: ${v.potencia} W · Peso: ${v.peso} kg `, `Categoría: VELMPU · Clase: ${v.clase || "POR CONFIRMAR"}`,
     ``,
     `SERVICIO: ${serv}`,
     `Cliente: ${c.nombre} · Cel. ${c.celular}${c.correo?` · ${c.correo}`:""}`,

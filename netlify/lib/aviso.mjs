@@ -40,6 +40,13 @@ export function revisar(p, otros = []) {
   if (!String(v.marca || "").trim() || !String(v.modelo || "").trim()) { alertas.push("Falta marca o modelo."); preguntas.push("Nos falta la marca o el modelo del vehículo. ¿Nos lo confirmas (ojalá con una foto)?"); }
   if (String(v.marca || "").trim() && String(v.marca).trim().toLowerCase() === String(v.modelo || "").trim().toLowerCase()) { avisos.push("Marca y modelo son iguales."); preguntas.push(`Marca y modelo nos quedaron iguales ("${v.marca}"). ¿Cuál es el modelo exacto?`); }
 
+  // Clase (Anexo 80)
+  if (!v.clase) {
+    if (v.categoria === "TRICICLO ELÉCTRICO") { alertas.push("Triciclo: confirmar la clase según el Anexo 80 antes de grabar."); }
+    else if (vmax != null && vmax > 40) { alertas.push(`Más de 40 km/h (${vmax}): no encaja en las clases VELMPU. Confirmar antes de grabar.`); preguntas.push(`La velocidad máxima quedó como ${vmax} km/h. ¿Es la velocidad de fábrica? Según la norma, los vehículos de este tipo deben ser de máximo 40 km/h.`); }
+    else if (v.categoria === "BICICLETA ELÉCTRICA" && (vmax == null || vmax <= 25)) { avisos.push("Bici sin dato de acelerador (pedido anterior al cambio): preguntar."); preguntas.push("¿Tu bicicleta tiene acelerador (puede andar sin pedalear) o el motor solo ayuda mientras pedaleas? Lo necesitamos para la clase de la placa."); }
+  }
+
   // Pago
   const esperado = PRECIO + (p.servicio === "domicilio" ? (p.domicilio?.precio || 0) : 0) + (p.envio?.precio || 0);
   if (p.total != null && p.total !== esperado) avisos.push(`Total del pedido $${p.total} pero se esperaba $${esperado}.`);
@@ -79,7 +86,7 @@ export async function avisar(registro, fileBuf) {
   const msj = preguntas.length ? `${c.nombre || ""} (${tel}):\n\nHola ${nombre1.charAt(0).toUpperCase() + nombre1.slice(1).toLowerCase()}, te saludamos de Bici-LAB 🚲 Recibimos tu pedido de placa ${registro.id}, ¡muchas gracias! Antes de mandarla a grabar queremos confirmar ${preguntas.length > 1 ? "unas cositas" : "algo"}:\n\n${preguntas.length > 1 ? preguntas.map((q, i) => `${i + 1}. ${q}`).join("\n\n") : preguntas[0]}\n\n¡Quedamos atentos!` : "";
   const estadoTxt = alertas.length ? `⚠️ ${alertas.length} por resolver` : preguntas.length ? "❓ hay que preguntarle al cliente" : "✅ todo bien";
   const filas = [
-    ["Cliente", `${c.nombre} · ${c.celular}`], ["Clase", v.categoria], ["Marca / modelo", `${v.marca} / ${v.modelo}`],
+    ["Cliente", `${c.nombre} · ${c.celular}`], ["Clase (Anexo 80)", v.clase || `POR CONFIRMAR — tipo: ${v.categoria || ""}`], ["Tipo", `${v.categoria || ""}${v.acelerador ? (v.acelerador === "si" ? " · con acelerador" : " · sin acelerador") : ""}`], ["Marca / modelo", `${v.marca} / ${v.modelo}`],
     ["Serie", v.serie], ["Año", v.anio], ["Vel. máx.", `${v.vmax} km/h`], ["Potencia", `${v.potencia} W`], ["Peso", `${v.peso} kg`],
     ["Entrega", registro.servicio === "domicilio" ? `Domicilio ${registro.domicilio?.nombre || ""} · ${c.direccion || ""}` : registro.servicio],
     ["Fecha / franja", `${c.fecha || ""} ${c.franja || ""}`], ["Total", `$${(registro.total ?? 0).toLocaleString("es-CO")} (${registro.pago || ""})`],

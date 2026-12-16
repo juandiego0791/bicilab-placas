@@ -1031,7 +1031,7 @@ function checks(v){
   if (v.categoria === "TRICICLO ELÉCTRICO") out.push(["warn","Triciclo: la norma lo clasifica aparte. Haz el pedido y te confirmamos la clase antes de grabar"]);
   else if (v.categoria === "BICICLETA ELÉCTRICA" && !v.acelerador && (s == null || s <= 25)) out.push(["pend","Cuéntanos si tu bicicleta tiene acelerador para saber su clase"]);
   else if (s != null && s > 40 && !fueraPeso) out.push(["warn","Más de 40 km/h: no encaja en las clases VELMPU del Anexo 80. Haz el pedido y te confirmamos la clase antes de grabar"]);
-  else if (v.clase) out.push(["ok",`Clase según el Anexo 80: ${v.clase.charAt(0) + v.clase.slice(1).toLowerCase()}`]);
+  else if (v.clase) out.push(["ok",`Clase según el Anexo 80: ${({"VEHÍCULO DE MOVILIDAD PERSONAL (A)":"Vehículo de Movilidad Personal (A)","VEHÍCULO DE MOVILIDAD PERSONAL (B)":"Vehículo de Movilidad Personal (B)","MONOCICLO DE PROPULSIÓN ELÉCTRICA":"Monociclo de propulsión eléctrica","BICICLETA ELÉCTRICA":"Bicicleta eléctrica"})[v.clase] || v.clase}`]);
   if (missing.length) out.push(["pend",`Datos de la placa: faltan ${missing.length} de 8`]);
   else out.push(["ok","Todos los datos de la placa están completos"]);
   if (v.anio && (num(v.anio) < 2000 || num(v.anio) > 2027)) out.push(["warn","Revisa el año de fabricación"]);

@@ -1012,7 +1012,7 @@ function plateSVG(v){
       ${box(28.2,13.8,17.2,4.4)}${fitText(36.8,17,g("anio"),2.6,15,700,"middle")}
       ${fitText(52.6,17.4,"POTENCIA NOMINAL:",2.6,22.5,700)}
       ${box(76.7,13.8,14.7,4.4)}${fitText(84,17,g("potencia")+" W",2.6,13,700,"middle")}
-      ${cells.map(([l,val],i)=>{ const ls = CLASE_LINEAS[val]; const inner = ls ? ls.map((t,j)=>fitText(bx[i]+bw/2, ls.length===3 ? [24.15,25.75,27.35][j] : [24.75,26.95][j], t, ls.length===3?1.3:1.45, bw-1.0, 700, "middle")).join("") : fitText(bx[i]+bw/2,26,val,val.length>11?1.75:2.3,bw-1.6,700,"middle"); return `${fitText(bx[i]+bw/2,21.7,l+":",1.75,bw-2,400,"middle")}${box(bx[i],22.6,bw,5)}${inner}`; }).join("")}
+      ${cells.map(([l,val],i)=>{ const ls = CLASE_LINEAS[val]; const inner = ls ? ls.map((t,j)=>fitText(bx[i]+bw/2, ls.length===3 ? [24.0,25.5,27.0][j] : [24.75,26.95][j], t, ls.length===3?1.3:1.45, bw-1.0, 700, "middle")).join("") : fitText(bx[i]+bw/2,26,val,val.length>11?1.75:2.3,bw-1.6,700,"middle"); return `${fitText(bx[i]+bw/2,21.7,l+":",1.75,bw-2,400,"middle")}${box(bx[i],22.6,bw,5)}${inner}`; }).join("")}
     </g>
   </svg>`;
 }

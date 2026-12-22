@@ -328,6 +328,12 @@ body{font-size:16px}
 .inline-ticks li{padding-left:22px;position:relative}
 .inline-ticks li::before{content:"✓";position:absolute;left:0;color:var(--primary);font-weight:700}
 .note{margin-top:10px;color:var(--muted);font-size:.85rem}
+.avisos{display:grid;gap:10px;margin:18px 0 0}
+.aviso{background:#fff8e6;border:1px solid #f1d58a;border-radius:10px;padding:10px 14px;font-size:.92rem;color:#5c4400;line-height:1.4}
+.aviso.ok{background:#eaf7ef;border-color:#a8dbbb;color:#1d5a35}
+.aviso b{color:inherit}
+.ast{font-size:.75em;line-height:0}
+.foot-ast{font-size:.78rem;color:var(--muted);margin-top:8px}
 .note a{color:var(--ink)}
 
 /* pedido: menos color */
@@ -478,9 +484,14 @@ body{font-size:16px}
       <div class="sec-title"><h2>Cómo funciona</h2></div>
       <ol class="steps">
         <li><span>1</span><h3>Pides y pagas</h3><p>Llenas los datos de tu vehículo, pagas por Bre-B o transferencia y adjuntas el comprobante.</p></li>
-        <li><span>2</span><h3>Grabamos tu placa</h3><p>Queda lista en <b data-t="produccion"></b>. Te avisamos por WhatsApp.</p></li>
+        <li><span>2</span><h3>Grabamos tu placa</h3><p>Queda lista en <b>hasta 5 días<sup class="ast">*</sup></b>. Te avisamos por WhatsApp.</p></li>
         <li><span>3</span><h3>La recibes</h3><p>Instalada gratis en la tienda, instalada a domicilio en Bogotá o por envío a toda Colombia.</p></li>
       </ol>
+      <div class="avisos">
+        <p class="aviso">⏱️ <b>Por la alta demanda de fin de año</b>, la fabricación, producción e instalación de tu placa puede tardar <b>hasta 5 días<sup class="ast">*</sup></b>. Te avisamos por WhatsApp apenas esté lista.</p>
+        <p class="aviso ok">😌 <b>Tranquilo:</b> la placa es obligatoria desde el 1 de enero de 2027, pero el Ministerio de Transporte anunció <b>3 meses de pedagogía</b> al inicio de 2027 antes de empezar a poner multas.</p>
+      </div>
+      <p class="foot-ast">* Días hábiles.</p>
     </div>
   </section>
 
@@ -635,7 +646,7 @@ body{font-size:16px}
             <select id="localidad"></select>
           </label>
           <label for="direccion" class="full" data-for="envio domicilio">Dirección completa <span class="sub">Con barrio, torre y apartamento</span><input id="direccion" autocomplete="street-address"></label>
-          <label for="fecha" data-for="domicilio tienda">Fecha preferida<input id="fecha" type="date"></label>
+          <label for="fecha" data-for="domicilio tienda">Fecha preferida <span class="sub">La fabricación puede tardar hasta 5 días<sup class="ast">*</sup> por la temporada de fin de año. Te confirmamos la fecha por WhatsApp. <span style="font-size:.85em">*Hábiles</span></span><input id="fecha" type="date"></label>
           <label for="franja" data-for="domicilio tienda">Franja horaria
             <select id="franja"><option>Mañana</option><option>Tarde</option><option>Noche (hasta las 8:00 p. m., lunes a sábado)</option></select>
           </label>
@@ -785,7 +796,8 @@ body{font-size:16px}
       <div class="sec-title"><h2>Preguntas frecuentes</h2></div>
       <div class="acc">
         <details><summary>¿Quién debe llevar la placa?</summary><p>Patinetas, bicicletas eléctricas de pedaleo asistido, monociclos, triciclos y demás vehículos eléctricos livianos de hasta 60 kg con batería o que no superen 40 km/h. Si tu vehículo pasa esos límites, necesita matrícula, SOAT y licencia, y esta placa no le aplica.</p></details>
-        <details><summary>¿Desde cuándo es obligatoria?</summary><p>Desde el 1 de enero de 2027, también para los vehículos que ya circulan. El Ministerio anunció tres meses iniciales de pedagogía.</p></details>
+        <details><summary>¿Desde cuándo es obligatoria?</summary><p>Desde el 1 de enero de 2027, también para los vehículos que ya circulan. Tranquilo: el Ministerio de Transporte anunció tres meses de pedagogía al inicio de 2027 antes de empezar a poner multas, así que alcanzas a ponerla sin problema.</p></details>
+        <details><summary>¿Cuánto se demora mi placa?</summary><p>Por la alta demanda de fin de año, la fabricación, producción e instalación puede tardar hasta 5 días hábiles después de confirmar tu pago. Te avisamos por WhatsApp apenas esté lista. En envíos nacionales hay que sumar el tiempo de la transportadora.</p></details>
         <details><summary>¿Qué datos lleva?</summary><p>Velocidad máxima de construcción, número de serie, año de fabricación, marca, modelo, peso, potencia nominal, categoría y clase. Nosotros te ayudamos a encontrarlos.</p></details>
         <details><summary>¿Dónde se instala?</summary>
           <figure class="acc-fig"><img src="img/ubicacion-figura3.jpg" alt="Figura 3 del Anexo 81: ubicación de referencia de la placa en una patineta eléctrica (en el tubo de dirección) y en un scooter tipo moto (en el costado, bajo el sillín)" loading="lazy"><figcaption>Ubicación de referencia según la Figura 3 del Anexo 81.</figcaption></figure>
@@ -904,7 +916,7 @@ const CONFIG = {
   googleAds: { id: "AW-18573553278", pedido: "AW-18573553278/oqzGCPrz8rcdEP7cx5hF" }, // Etiqueta de Google Ads. id vacío = desactivado
   metaPixel: "",                                  // ID del píxel de Meta (solo números). Vacío = desactivado
   ia: false,                                      // true para mostrar el asistente con IA
-  tiempos: { produccion: "1 a 2 días hábiles (máximo 5 días hábiles)" },
+  tiempos: { produccion: "hasta 5 días hábiles" },
   api: { enabled: true, base: "/api" },           // solo se usa fuera de Claude (sitio propio)
   precios: {                           // COP, IVA incluido
     placa: 30000,
@@ -1430,6 +1442,7 @@ function resumen(id, total){
   if (state.serv==="envio") { const en = envio(); lines.push(`C.C. ${c.cedula} · ${c.direccion}, ${c.ciudad}, ${$("#depto").value}`); if (en) lines.push(`Envío aprox. ${COP(en.precio)} (zona ${en.nombre}) · ${en.pago === "contraentrega" ? "CONTRAENTREGA" : "pagado en la transferencia"}`); }
   if (state.serv==="domicilio") lines.push(`Dirección: ${c.direccion} · ${(domicilio()||{}).nombre||""} (Bogotá) · domicilio ${COP(servPrice()||0)}`);
   if (state.serv!=="envio" && c.fecha) lines.push(`Fecha preferida: ${c.fecha}, ${c.franja}`);
+  lines.push("Tiempo de fabricación: hasta 5 días hábiles (temporada de fin de año). Te confirmamos la fecha por WhatsApp.");
   if (c.notas) lines.push(`Notas: ${c.notas}`);
   if (c.canal) lines.push(`Nos conoció por: ${c.canal}`);
   lines.push(``, `PAGO: ${COP(total)} por ${pago}${c.refPago?` · Ref. ${c.refPago}`:""}`);
@@ -1588,8 +1601,12 @@ if (!window.claude && CONFIG.tienda.mapsEmbed) { const f = $("#mapFrame"); f.src
   $("#carPrev").onclick = () => car.scrollBy({ left: -step(), behavior: "smooth" });
   $("#carNext").onclick = () => car.scrollBy({ left: step(), behavior: "smooth" });
 })();
-const today = new Date(); today.setDate(today.getDate()+1);
-$("#fecha").min = today.toISOString().slice(0,10);
+// Fecha mínima: 5 días hábiles (lunes a viernes, sin festivos) desde hoy
+const FESTIVOS = ["2026-12-08","2026-12-25","2027-01-01","2027-01-11","2027-03-22","2027-03-25","2027-03-26"];
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const today = new Date(); let habiles = 0;
+while (habiles < 5) { today.setDate(today.getDate()+1); const w = today.getDay(); if (w !== 0 && w !== 6 && !FESTIVOS.includes(ymd(today))) habiles++; }
+$("#fecha").min = ymd(today);
 renderPays();
 render();
 
